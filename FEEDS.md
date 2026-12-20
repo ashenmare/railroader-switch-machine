@@ -1,4 +1,4 @@
-# Switch Machine feed (SwitchMachine.Api), Switch Machine 1.3.5
+# Switch Machine feed (SwitchMachine.Api), Switch Machine 1.3.6
 
 Switch Machine publishes a read-only feed: `SwitchMachine.Api` in `SwitchMachine.dll`. Another mod can read it by reflection, or through the shared Mod Feeds list under the id `switch-machine`, with no reference and no load order. It says which Auto Engineer trains Switch Machine is holding back right now, and why. A mod that watches for stuck trains can read it so that a train waiting its turn at a switch is not called stuck.
 
@@ -52,7 +52,7 @@ Units: every time is in game seconds, on the one clock `now` reads. Every key li
 | --- | --- | --- |
 | `api` | int | `1` |
 | `feed` | string | `"switch-machine"` |
-| `version` | string | The mod's version, such as `"1.3.5"` |
+| `version` | string | The mod's version, such as `"1.3.6"` |
 | `host` | bool | This machine runs the reservation book. Only the host does; a client answers `false` here and an empty `held` |
 | `reserving` | bool | The Auto Engineer reservation is on and live on this machine: the setting and the mod are on, the patches are in and it has not stood down. `false` otherwise, and on a client. When `false`, `held` is empty |
 | `now` | double | The game clock now (`TimeWeather.Now`, game seconds), the clock `seconds` and `askedAgo` are measured on |
@@ -74,7 +74,7 @@ A wait ends by itself. A holder that stands still keeps a switch for at most 2 g
 ### Example
 
 ```json
-{ "api": 1, "feed": "switch-machine", "version": "1.3.5", "host": true, "reserving": true, "now": 2028578.0,
+{ "api": 1, "feed": "switch-machine", "version": "1.3.6", "host": true, "reserving": true, "now": 2028578.0,
   "held": [ { "engineId": "Cegm", "why": "switch", "holderId": "Ckx4", "switchId": "Nmqk", "seconds": 31.0, "askedAgo": 0.4 } ] }
 ```
 

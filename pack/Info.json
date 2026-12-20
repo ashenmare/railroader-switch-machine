@@ -1,6 +1,6 @@
 {
   "identifier": "ashenmare/switch-machine",
-  "version": "1.3.5",
+  "version": "1.3.6",
   "name": "Switch Machine",
   "author": "ashenmare",
   "description": "Switches return to a home you set, and Auto Engineer trains take turns on a shared switch. Needs Allow DLL Mods.",

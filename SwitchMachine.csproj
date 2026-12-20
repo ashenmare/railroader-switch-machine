@@ -7,7 +7,7 @@
     <RootNamespace>SwitchMachine</RootNamespace>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
-    <Version>1.3.5</Version>
+    <Version>1.3.6</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>Switch Machine</Product>
     <Company>ashenmare</Company>

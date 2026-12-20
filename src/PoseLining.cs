@@ -24,7 +24,7 @@ namespace SwitchMachine
     // Cars. The game treats a standing car as a soft cost in its car-aware search (HeuristicCosts.CarBlockingRoute, 5000 a car,
     // Searcher.CheckForCars) but TryPlanRoute hands back the length of its car-blind first search, so a lining whose route or body runs through a parked train looked shortest and
     // the Auto Engineer was sent through it. Each plan is now also scored by the distinct cars of other trains on its route and on the body it lays at the mark, counted by the
-    // search's own sampling (CountCars); Logic.PickPose compares distance + CarBlockingRoute * cars and never takes a lining with more cars than the game's own plan. The last answer for a train
+    // search's own sampling (CountCars); Logic.PickPose compares the length of the route each plan returned (RouteLength: the standing plan and every candidate measured the same way, so a route that runs around a car is not scored by the shorter car-blind length) + CarBlockingRoute * cars and never takes a lining with more cars than the game's own plan. The last answer for a train
     // and mark is remembered (one entry per train, cleared when the picker commits or cancels, on a world load and on unload, and forgotten Logic.PickMemorySeconds after it was last
     // asked: a Conductor stop never goes through the picker) so a cursor that stands still, or a switch thrown under the preview, does not make the pick flip between
     // near-equal linings (Logic.PickPose, `prev`).
@@ -183,26 +183,40 @@ namespace SwitchMachine
             var own = new HashSet<Car>(coupled);
             int carCost = HeuristicCosts.AutoEngineer.CarBlockingRoute;   // the price the game's own search puts on a car (5000); 0 there means it does not look
             int baseCars = carCost > 0 && baseline.IsPlanned ? CountCars(view, baseline.Route, baseTurns, start, length, own, coupleToCarId) : 0;
+            float baseLength = RouteLength(baseline.Route, baseline.RouteDistance);   // measured like every candidate: along the route the plan returned
             IReadOnlyList<JunctionTurn> previous = Previous(loco.id, mark, bodyToward, arrivingEnd);
             int tried;
             var plans = new Dictionary<IReadOnlyList<JunctionTurn>, PlacementPlan>();
-            Choice pick = Choose(view, start, length, baseTurns, baseline.IsPlanned, baseline.RouteDistance, baseCars, carCost,
+            Choice pick = Choose(view, start, length, baseTurns, baseline.IsPlanned, baseLength, baseCars, carCost,
                 (turns, placement) =>
                 {
                     OrderWaypoint w = PosedWaypoint.FromPlacement(mark, arrivingEnd, bodyToward, placement, turns, coupleToCarId, coupleToCarEnd);
                     Location? wl; List<RouteSearch.Step> route; string message; float distance; RouteSearch.Step arrival;
                     bool ok = AutoEngineerPlanner.TryPlanRoute(loco, coupled, length, forward, w, view, out wl, out route, out message, out distance, out arrival);
                     if (!ok) return float.NaN;
-                    plans[turns] = new PlacementPlan(true, w, placement, true, route, message, distance);
-                    return distance;
+                    float along = RouteLength(route, distance);
+                    plans[turns] = new PlacementPlan(true, w, placement, true, route, message, along);
+                    return along;
                 },
                 turns => CountCars(view, plans[turns].Route, turns, start, length, own, coupleToCarId),
                 (node, wantThrown) => CanThrow(loco, own, node, wantThrown), previous, out tried);
             Remember(loco.id, mark, bodyToward, arrivingEnd, pick != null ? pick.Turns : baseline.IsPlanned ? baseTurns : null);
             if (pick == null) return false;
             better = plans[pick.Turns];
-            if (DebugLog.On) AeReserve.PoseEvent(loco.id, mark, baseline, better, tried, baseCars, pick.Cars);
+            if (DebugLog.On) AeReserve.PoseEvent(loco.id, mark, new PlacementPlan(baseline.IsPlanned, baseline.Waypoint, baseline.Placement, baseline.FollowsRoute, baseline.Route, baseline.Message, baseLength), better, tried, baseCars, pick.Cars);
             return true;
+        }
+
+        // The length of the route a plan actually returned: the sum of its steps' lengths (Step.Distance is the length of one step, and the game's own route metrics add them the same
+        // way). TryPlanRoute returns the route from its car-aware search but the length of its first, car-blind one, so a route that runs around a parked car looks as short as the
+        // direct one; every plan is measured here instead, the standing plan and each candidate alike. A route that is missing or empty keeps the length the game gave.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static float RouteLength(List<RouteSearch.Step> route, float given)
+        {
+            if (route == null || route.Count == 0) return given;
+            float sum = 0f;
+            for (int i = 0; i < route.Count; i++) sum += route[i].Distance;
+            return sum;
         }
 
         // ---- cars ----
