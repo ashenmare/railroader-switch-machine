@@ -41,7 +41,7 @@ namespace SwitchMachine
     //              the holder's pending, was somebody else's hand (a player's, or a car running through): released "hand"
     //   gone       the locomotive is no longer in the game; "off" the Auto Engineer left Waypoint mode (or the waypoint was cleared)
     //   route      the route no longer needs the switch and none of the holder's cars is on it: "cleared" (it was on it) or "route" (it never was)
-    //   replan     the holder's route was replaced and the holder is not on the switch: the polls hold again what the new route needs, near
+    //   replan     the holder's route was replaced by one that no longer needs the switch, and the holder is not on it (a new route that needs it keeps the hold)
     //   far        the route still needs it but it is more than FarRelease metres along the route and none of the holder's cars is on it
     //   passed     the route's start step is the switch itself (the leading end has gone by: the planner counts that step as still in use), a car of
     //              the train has been on it, none is now, and no other step of the route needs it: the same two clear polls end it, "cleared" (a train
@@ -290,14 +290,19 @@ namespace SwitchMachine
             if (stopped) { if (e.StoppedSince < 0) e.StoppedSince = now; } else e.StoppedSince = -1;
             bool on = w.OnSwitch(h, sw);
             if (on) e.Entered = true;
+            bool uses = w.Uses(h, sw);
+            if (uses && e.Entered && w.Behind(h, sw)) uses = false;   // gone by it (the planner keeps its start step in use); with a car on it the branch below still holds
             object rt = w.Route(h);
             if (rt != null)
             {
-                if (fromPoll && !on && e.Route != null && !ReferenceEquals(rt, e.Route)) { Release(w, e, "replan", now, false); return false; }
+                // A new route that needs the switch keeps the hold (the holder's next throw says which way, as any throw of its own); one that doesn't lets it go at once.
+                if (fromPoll && !on && e.Route != null && !ReferenceEquals(rt, e.Route))
+                {
+                    if (!uses) { Release(w, e, "replan", now, false); return false; }
+                    e.Entered = false;   // a new approach: a car's visit on the old route no longer counts
+                }
                 e.Route = rt;
             }
-            bool uses = w.Uses(h, sw);
-            if (uses && e.Entered && w.Behind(h, sw)) uses = false;   // gone by it (the planner keeps its start step in use); with a car on it the branch below still holds
             if (!uses)
             {
                 if (on) { e.ClearPolls = 0; return true; }

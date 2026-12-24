@@ -50,7 +50,7 @@ namespace SwitchMachine
     // mods use them (OnModLoad at boot, OnWorldLoad after the restore, unloads in reverse order).
     public sealed class Main : IModEntryPoint, IWorldLifecycle
     {
-        internal const string Version = "1.3.6";
+        internal const string Version = "1.3.7";
         internal const string Id = "switch-machine";   // the debug log's name for this mod
         private const string HarmonyId = "ashenmare.switch-machine";
         private const string StandKey = "stand";   // the stand's two patches, latched once per process (PatchOnce)
